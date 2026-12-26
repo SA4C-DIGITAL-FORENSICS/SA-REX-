@@ -154,7 +154,7 @@ private fun Explorer(refresh: Int) {
         Row { Text("SA REX v0.7", Modifier.weight(1f).padding(12.dp))
             TextButton({ c.startActivity(Intent(c, TerminalActivity::class.java)) }) { Text("Terminal") }
             TextButton({ c.startActivity(Intent(c, MainActivity::class.java)) }) { Text("Tools") } }
-        Text(panes[active].title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.StartEllipsis, modifier = Modifier.padding(horizontal = 8.dp))
+        Text(panes[active].title.let { if (it.length > 48) "…" + it.takeLast(47) else it }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
         if (message.isNotEmpty()) Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
         Row {
             OutlinedTextField(query, { query = it }, Modifier.weight(1f), label = { Text("এই ফোল্ডারে খুঁজুন") }, singleLine = true)
