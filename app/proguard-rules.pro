@@ -1,0 +1,4 @@
+-keep class jadx.** { *; }
+-keep class org.slf4j.** { *; }
+-dontobfuscate
+-dontwarn **
