@@ -83,7 +83,7 @@ fun ColumnScope.CodeView(name: String, onBack: () -> Unit) {
         code = withContext(Dispatchers.Default) {
             try { Decompiler.code(File(c.cacheDir, "input.apk"), name, smali) }
             catch (e: OutOfMemoryError) { "Memory কম, এই APK decompile করা গেল না" }
-            catch (e: Throwable) { "Decompile ব্যর্থ: $e" }
+            catch (e: Throwable) { "Decompile ব্যর্থ:\n" + e.stackTraceToString().take(4000) }
         }
     }
     Text(name, fontSize = 13.sp)

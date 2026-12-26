@@ -1,4 +1,4 @@
-# SA REX (com.sa4c.sarex) v0.4.0
+# SA REX (com.sa4c.sarex) v0.7.0
 Offline APK analyzer. পূর্ণ পরিকল্পনা: docs/SPEC_BN.txt
 
 Build: ZIP-এর ভেতরের সব ফাইল (.github সহ) repo-র root-এ push করুন, তারপর Actions → Build APK → Artifacts।

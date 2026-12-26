@@ -93,10 +93,13 @@ private fun App() {
             withContext(Dispatchers.Main) { message = if (ok) "Report সংরক্ষণ হয়েছে" else "Report সংরক্ষণ ব্যর্থ" }
         }
     }
+    LaunchedEffect(Unit) {
+        (context as? ComponentActivity)?.intent?.getStringExtra("apk")?.let { load(Uri.fromFile(File(it))) }
+    }
     BackHandler(screen != null) { screen = null }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(screen ?: "SA REX  v0.4.0", fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text(screen ?: "SA REX Tools", fontSize = 26.sp, fontWeight = FontWeight.Black)
         Text(message, color = Purple)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         val current = screen

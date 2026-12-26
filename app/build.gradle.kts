@@ -10,8 +10,8 @@ android {
         applicationId = "com.sa4c.sarex"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.4.0"
+        versionCode = 11
+        versionName = "0.7.0"
     }
     buildTypes.getByName("release") {
         isMinifyEnabled = false
@@ -26,6 +26,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation("com.android.tools.smali:smali:3.0.3")
+    implementation("com.android.tools.smali:smali-baksmali:3.0.3")
+    implementation("com.android.tools.smali:smali-dexlib2:3.0.3")
+    implementation("com.android.tools.build:apksig:8.7.3")
     implementation(project(":terminal-view"))
     implementation("io.github.skylot:jadx-core:1.5.1")
     implementation("io.github.skylot:jadx-dex-input:1.5.1")
