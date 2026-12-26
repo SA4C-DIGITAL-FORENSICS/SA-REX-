@@ -1,0 +1,819 @@
+﻿============================================================
+PROJECT SPECIFICATION
+ANDROID REVERSE ENGINEERING & ANALYSIS WORKSTATION
+প্রস্তাবিত নাম: RE Workbench (নাম পরে পরিবর্তনযোগ্য)
+ডকুমেন্টের ধরন: পূর্ণাঙ্গ ফিচার ও আর্কিটেকচার তালিকা
+নীতি: Open Source | 100% Free | Offline-first | No Account
+============================================================
+
+01. PROJECT VISION ও মূলনীতি
+----------------------------
+এই অ্যাপটি হবে Android ফোনের জন্য একটি পূর্ণাঙ্গ Reverse Engineering,
+APK Analysis, Binary Analysis, Security Auditing এবং File Management
+Workstation। MT Manager-এর প্রয়োজনীয় সুবিধাগুলোর পাশাপাশি উন্নত
+বিশ্লেষণ, সহজ Guided Workflow, Shizuku Integration এবং Modular Engine
+থাকবে।
+
+বাধ্যতামূলক নীতি:
+- সব ফিচার সবার জন্য উন্মুক্ত থাকবে।
+- কোনো Premium Subscription, Paid Tier বা Feature Lock থাকবে না।
+- ব্যবহার করতে Sign Up, Login, Account বা Cloud Profile লাগবে না।
+- কোনো বাধ্যতামূলক Cloud Server থাকবে না।
+- মূল কাজগুলো ইন্টারনেট ছাড়াই করা যাবে।
+- বিজ্ঞাপন, ব্যবহারকারী Tracking বা অপ্রয়োজনীয় Analytics থাকবে না।
+- Source Code Public Repository-তে প্রকাশ করা হবে।
+- Open-source লাইব্রেরির License ও Attribution মানা হবে।
+- Root না থাকলেও যত বেশি সম্ভব ফিচার চলবে।
+- Shizuku ও Root হবে Optional Permission/Capability Provider।
+- ব্যবহারকারী কোন Permission দিচ্ছেন তা পরিষ্কারভাবে দেখাতে হবে।
+- বিশ্লেষণ কেবল নিজের, Open-source, অথবা অনুমোদিত APK/ডিভাইসে
+  করার জন্য তৈরি হবে। অন্যের অ্যাপের সুরক্ষা, লাইসেন্স, পেমেন্ট,
+  অ্যাকাউন্ট বা Access Control ভাঙার ফিচার থাকবে না।
+
+02. USER EXPERIENCE ও BEGINNER-FRIENDLY MODE
+--------------------------------------------
+02.1 Easy Mode
+- Beginner Mode ও Advanced Mode।
+- প্রতিটি Tool-এর পাশে সহজ ভাষায় কাজের ব্যাখ্যা।
+- প্রথমবার ব্যবহারে Interactive Walkthrough।
+- “APK নির্বাচন করুন” থেকে “Analysis সম্পন্ন” পর্যন্ত Step-by-step Wizard।
+- Recommended Settings ও Safe Defaults।
+- Technical শব্দের পাশে সহজ ব্যাখ্যা ও Glossary।
+- Error হলে সম্ভাব্য কারণ ও সমাধানের নির্দেশনা।
+- কোনো কাজ চালানোর আগে কী পরিবর্তন হবে তার Preview।
+- Undo/Restore যেখানে প্রযুক্তিগতভাবে সম্ভব।
+- কাজের অগ্রগতি, বর্তমান ধাপ ও আনুমানিক কাজের অবস্থা।
+- বড় কাজ Background Queue-তে চালানো।
+- কাজ শেষ হলে Notification ও Result Summary।
+
+02.2 One-Tap APK Analysis
+- APK/APKS/XAPK/AAB ফাইল নির্বাচন।
+- স্বয়ংক্রিয় File Type ও Package Detection।
+- স্বয়ংক্রিয় Manifest, Permission, Certificate ও Resource Scan।
+- DEX File শনাক্ত ও Class/Method Index তৈরি।
+- Native Library ও ABI শনাক্ত।
+- URL, Domain, IP, Email ও সাধারণ String Extraction।
+- Security Configuration ও Static Risk Indicator Scan।
+- একটি Dashboard-এ সব ফলাফল।
+- “সহজ সারাংশ” এবং “Technical Details” আলাদা View।
+- Analysis Report Export।
+- এক ক্লিকে একই APK-র সব উপলভ্য তথ্যের Index তৈরি।
+- কোনো অংশ Decompile না হলে স্পষ্টভাবে কারণ দেখানো।
+
+02.3 Code Understanding Assistant (Offline-first)
+- Decompiler থেকে পাওয়া Java-like/Smali Code-এর সহজ ব্যাখ্যা।
+- নির্বাচিত Class, Method, Field বা Manifest Entry কী করে তার
+  সংক্ষিপ্ত ব্যাখ্যা।
+- Code Navigation: কোন Method কোথা থেকে ব্যবহৃত হচ্ছে।
+- Technical Term-এর Inline Explanation।
+- বাংলা ও ইংরেজিতে ব্যাখ্যার UI।
+- Rule-based Offline Explanation Engine।
+- ঐচ্ছিক Local AI Model Connector; কোনো Cloud AI বাধ্যতামূলক নয়।
+- AI/Assistant-এর ব্যাখ্যাকে অনুমান হিসেবে চিহ্নিত করা।
+- Original Source Code বলে ভুল দাবি করা যাবে না।
+
+03. FILE MANAGER
+----------------
+- Dual-pane File Manager।
+- Internal Storage ও User-selected Folder Access।
+- SAF (Storage Access Framework) সমর্থন।
+- SD Card Access, ডিভাইস ও Android Version-এর অনুমতি অনুযায়ী।
+- Root Directory Access কেবল Root Capability থাকলে।
+- Hidden File Show/Hide।
+- File/Folder Create, Rename, Copy, Move, Delete।
+- Multi-select ও Batch Operations।
+- Search, Filter, Sort।
+- File Type, Size, Date ও Name অনুযায়ী Sort।
+- Bookmarks ও Recent Locations।
+- Home Directory নির্ধারণ।
+- Archive Preview ও Extraction।
+- Recycle Bin/Trash (যেখানে নিরাপদভাবে সম্ভব)।
+- File Hash ও Metadata।
+- File Compare।
+- Text Preview ও Editor।
+- Image, Audio, Video Preview।
+- Open With / External App Integration।
+- Clipboard, Share ও File Details।
+- File Operation History।
+- Conflict Handling ও Overwrite Confirmation।
+- Remote File Transfer Optional Module।
+- Local Network Transfer Optional Module।
+
+04. APK / APP PACKAGE ANALYZER
+------------------------------
+- APK, Split APK, APKS, XAPK ও AAB Inspection।
+- APK Structure Explorer।
+- Package Name, App Label, Version Name/Code।
+- Min SDK, Target SDK, Compile SDK তথ্য (যেখানে পাওয়া যায়)।
+- App Icon ও Resource Preview।
+- APK Size ও Component Size Summary।
+- Manifest Viewer।
+- Permissions ও Permission Groups।
+- Activities, Services, Receivers, Providers তালিকা।
+- Exported Component ও Intent Filter Analysis।
+- Application Flags ও Configuration।
+- Uses-feature ও Hardware Requirements।
+- Network Security Configuration Inspection।
+- Cleartext Traffic Configuration Inspection।
+- Backup ও Debuggable Configuration Inspection।
+- Native Libraries এবং ABI Architecture Detection।
+- DEX Files ও MultiDEX Count।
+- Certificate/Signing Metadata Inspection।
+- APK Integrity ও Structure Validation।
+- APK vs APK Comparison।
+- Split APK Mapping ও Package Set Overview।
+- AAB Module/Manifest Inspection (সমর্থিত ফরম্যাট অনুযায়ী)।
+- APK Metadata Report Export।
+
+05. DEX / BYTECODE LABORATORY
+-----------------------------
+- DEX Header ও Version Inspector।
+- DEX File Structure Viewer।
+- MultiDEX Browser।
+- Class, Method ও Field Explorer।
+- Package/Namespace Tree।
+- String Pool Explorer।
+- Type Descriptor ও Prototype Browser।
+- Annotation ও Debug Information Viewer।
+- Class/Method Reference Search।
+- Cross-reference (XREF) Navigation।
+- Call Graph ও Class Dependency Graph।
+- DEX Statistics ও Index Summary।
+- DEX Integrity Check।
+- Smali Disassembly ও Syntax Highlighting।
+- Smali Read-only/Editable View, অনুমোদিত Project Workflow-তে।
+- Java-like Decompilation View।
+- Decompilation Warning ও Error Report।
+- Class/Method Search ও Bookmark।
+- Multi-file Search।
+- DEX Compare ও Difference View।
+- একাধিক DEX-এর পৃথক Selection ও Analysis।
+- DEX Repair/Recovery কেবল বৈধ কাঠামোগত ত্রুটি সামলানোর
+  সীমার মধ্যে; ক্ষতিগ্রস্ত ডেটা পুনর্গঠন সম্ভব না হলে তা জানাতে হবে।
+
+06. CODE & SOURCE VIEWER STUDIO
+-------------------------------
+- Java-like Decompiled View।
+- Smali Viewer/Editor।
+- Kotlin/Java Source Viewer।
+- XML, JSON, HTML, CSS, JavaScript Viewer।
+- Python ও Shell Script Editor।
+- SQL Editor।
+- Syntax Highlighting।
+- Line Number ও Code Folding।
+- Find/Replace ও Regex Search।
+- Multi-file Search।
+- Bracket Matching।
+- Read-only বনাম Editable State স্পষ্টভাবে দেখানো।
+- Code Bookmark ও Navigation History।
+- Method/Field/Class Jump।
+- Side-by-side Code Compare।
+- Copy Selected Code ও Export Analysis Snippet।
+- Encoding Detection।
+- Large File Handling।
+- Save/Save As এবং Safe Backup।
+- পরিবর্তনের Diff Preview।
+- Lint/Validation যেখানে সমর্থিত।
+
+07. ANDROID RESOURCE & MANIFEST STUDIO
+--------------------------------------
+- AndroidManifest.xml Viewer।
+- Binary XML Decode/Readable View।
+- XML Editor ও Syntax Validation।
+- Resource Table (resources.arsc) Inspector।
+- Resource ID Explorer।
+- String, Color, Dimension ও Style Resource Browser।
+- Layout XML Preview।
+- Drawable ও Vector Drawable Preview।
+- Nine-patch Preview।
+- Image/Density Resource Mapping।
+- Localization ও Language Resource Comparison।
+- Duplicate/Unused Resource Candidate Detection।
+- Resource Search।
+- Resource Difference Viewer।
+- Resource Reference Graph।
+- Manifest Entry Explanation।
+- Resource Export/Import for authorized projects।
+- XML/Resource Validation Report।
+
+08. BINARY & NATIVE ANALYSIS LAB
+-------------------------------
+- Hex Editor ও Hex Viewer।
+- Binary Structure Viewer।
+- File Signature/Magic Byte Detection।
+- ELF Header ও Section Inspector।
+- ELF Program Header ও Segment Viewer।
+- Native .so Library Inventory।
+- ABI/Architecture Detection।
+- Symbol ও Exported Function Viewer (যেখানে Symbol উপস্থিত)।
+- Dynamic Dependency Inspection।
+- Native String Extraction।
+- Binary Metadata।
+- Entropy Visualization।
+- Checksum ও Hash Calculator।
+- Binary Compare।
+- File Format Identification।
+- Unknown/Unsupported Format Report।
+- Large Binary File-এর জন্য Memory-efficient Paging।
+
+09. SECURITY & STATIC ANALYSIS LAB
+----------------------------------
+- Permission Risk Review।
+- Exported Component Review।
+- Insecure Configuration Indicators।
+- Cleartext Network Configuration Review।
+- Network Security Config Inspection।
+- Hardcoded Secret-এর সম্ভাব্য Pattern Detection।
+- Embedded URL/Domain/IP/String Extraction।
+- Certificate Metadata ও Trust Configuration Review।
+- Third-party SDK Identification (নির্ভরযোগ্য Signature/Rule থাকলে)।
+- Advertising/Tracking SDK Indicator Detection।
+- Native Library Inventory।
+- Suspicious API Usage Indicators।
+- WebView Configuration Review।
+- Backup/Debuggable Configuration Review।
+- Cryptography API Usage Inventory।
+- File/Database/Network API Reference Search।
+- YARA Rule Support।
+- Custom Static Analysis Rules।
+- SBOM (Software Bill of Materials) Generation।
+- CVE/Advisory Reference Mapping, Local Database বা User-provided
+  Feed থাকলে।
+- HTML/JSON/TXT/CSV Security Report।
+- Finding-এর Severity, Evidence, File/Line/Method Reference।
+- False Positive Marking ও Analyst Notes।
+- “সম্ভাব্য ঝুঁকি” ও “নিশ্চিত দুর্বলতা” আলাদা করে দেখানো।
+- কোনো স্কোরের ভিত্তিতে অ্যাপকে নিশ্চিত Malware ঘোষণা করা যাবে না।
+
+10. CONTROLLED DYNAMIC ANALYSIS
+-------------------------------
+- Optional Emulator/Authorized Test Device Integration।
+- Android Logcat Viewer।
+- App Crash Log Viewer।
+- App Process/Package Information, অনুমোদিত API অনুযায়ী।
+- Runtime Permission State Observation।
+- App Lifecycle Event Observation।
+- File Activity Observation, সীমাবদ্ধ ও অনুমোদিত পরিবেশে।
+- Network Configuration ও Test Endpoint Observation।
+- Test Session Timeline।
+- Test Notes ও Evidence Export।
+- Sandbox/Emulator Recommendation।
+- Dynamic Analysis শুরু করার আগে স্পষ্ট Consent।
+- অন্য অ্যাপের গোপন ডেটা, Password, Session Token বা ব্যক্তিগত
+  যোগাযোগ সংগ্রহ/উন্মোচনের ফিচার থাকবে না।
+
+11. SHIZUKU INTEGRATION
+----------------------
+লক্ষ্য: Shizuku-এর মাধ্যমে ব্যবহারকারী-অনুমোদিত ADB/Shell-স্তরের
+কিছু Android কাজ Root ছাড়াই করা, যদি ডিভাইস ও Android Version
+সেই API অনুমতি দেয়।
+
+11.1 Shizuku Connection Manager
+- Shizuku Installed/Not Installed Status।
+- Shizuku Service Running/Stopped Status।
+- Pairing/Start Guide।
+- Wireless Debugging Setup Guide।
+- Pairing Code ও Port ব্যবহারের নির্দেশনা; গোপনীয়তা বজায় রেখে।
+- Connection State ও Permission State।
+- Service Restart/Disconnect Status।
+- Permission Request Dialog।
+- Granted/Denied Permission Dashboard।
+- Permission Revocation Notice।
+- Shizuku Version ও Compatibility Check।
+- Connection Troubleshooting।
+- Shizuku না থাকলে Rootless/Standard Mode-এ ফিরে যাওয়া।
+
+11.2 Shizuku Capability Modules
+- অনুমোদিত Package Information Access।
+- উন্নত App/Package Inventory।
+- কিছু System App ও Package Operation, API অনুমতি অনুযায়ী।
+- App Ops/Permission Information, অনুমোদিত API অনুযায়ী।
+- System-level File/Directory Operation, কেবল অনুমোদিত সীমায়।
+- Shell Command Runner, স্পষ্ট User Confirmation সহ।
+- Device/System Information।
+- Installed App Details।
+- Batch Package Inspection।
+- App State ও Component Information, API অনুমতি অনুযায়ী।
+- Shizuku-backed File Operation History।
+- প্রতিটি Action-এর আগে প্রয়োজনীয় Permission ও প্রভাব দেখানো।
+
+11.3 Shizuku Safety & Fallback
+- Shizuku কখনো নিজে থেকে Pair বা Permission Grant করবে না।
+- ব্যবহারকারীকে Shizuku App-এর নিজস্ব Pairing/Permission Flow সম্পন্ন
+  করতে হবে।
+- Pairing Code/ADB Port/Permission তথ্য অপ্রয়োজনে Log করা যাবে না।
+- Shizuku Permission হারালে Feature Disabled দেখাতে হবে।
+- Shizuku Service বন্ধ হলে Standard Mode-এ Fallback।
+- Shizuku দিয়ে Android Security Boundary এড়িয়ে যাওয়ার চেষ্টা নয়।
+- প্রতিটি Shizuku Action-এর Audit Log থাকবে।
+
+12. ROOT INTEGRATION (OPTIONAL)
+------------------------------
+- Root Availability Detection।
+- Root Permission Request কেবল প্রয়োজনের সময়।
+- Root Capability Dashboard।
+- Root Access Granted/Denied Status।
+- Root File Browser।
+- Root-only Operation আলাদা চিহ্নিত।
+- Command Execution-এর আগে Preview ও Confirmation।
+- Root Shell Session।
+- Operation Log।
+- Root না থাকলে সমতুল্য Standard/Shizuku Method থাকলে সেটি ব্যবহার।
+- কোনো Root Permission নীরবে বা স্থায়ীভাবে ব্যবহার নয়।
+
+13. EASY REVERSE ENGINEERING WORKFLOW
+-------------------------------------
+Beginner ব্যবহারকারীর জন্য প্রধান Workflow:
+
+STEP 1: APK নির্বাচন
+- File Picker, Recent Files বা Share-to-App দিয়ে APK নেওয়া।
+- APK Type, Size ও Source Path দেখানো।
+
+STEP 2: Quick Scan
+- Package, Version, SDK, Permissions, Certificate, DEX ও Native
+  Library শনাক্ত করা।
+
+STEP 3: One-Tap Full Analysis
+- Manifest Parse।
+- DEX Index।
+- Resource Index।
+- String Extraction।
+- Native Library Inventory।
+- Static Security Scan।
+- সব ফলাফল একটি Project Dashboard-এ।
+
+STEP 4: Code Explore
+- Package Tree থেকে Class নির্বাচন।
+- Java-like View অথবা Smali View খোলা।
+- Method, Field ও String-এর XREF দেখা।
+- Search, Bookmark ও Explanation ব্যবহার।
+
+STEP 5: Understand
+- “এই Class কী করে?” ধরনের Contextual Explanation।
+- Method Flow ও Dependency Graph।
+- Technical ও Beginner Summary।
+- Decompiler Limitations ও Uncertainty দেখানো।
+
+STEP 6: Compare/Report
+- অন্য APK বা আগের Analysis-এর সঙ্গে তুলনা।
+- Findings নির্বাচন।
+- HTML/JSON/TXT/CSV Report তৈরি।
+
+STEP 7: Authorized Project Export
+- Analysis Data, Decompiled View ও Resources আলাদা Folder-এ Export।
+- Source/Original Code নয়—Decompiled Output হিসেবে Label।
+- Export Manifest ও Hash তৈরি।
+- কোনো পরিবর্তন করলে Diff ও Backup সংরক্ষণ।
+
+14. PREMIUM / FEATURE MANAGEMENT CLARIFICATION
+----------------------------------------------
+এই অ্যাপে কোনো Premium Tier থাকবে না। তাই ব্যবহারকারীর জন্য
+Premium Unlock, Subscription, Payment বা Paid Feature Manager থাকবে না।
+
+তবে Project-এর নিজের Feature Management/Developer Diagnostics থাকবে:
+- Feature Catalog: অ্যাপের সব Module-এর তালিকা।
+- Feature Availability: কোন Module ডিভাইসে Supported/Unsupported।
+- Capability Matrix: Standard, Shizuku, Root ও Emulator অনুযায়ী।
+- Module Enable/Disable: ব্যবহারকারী Optional Module বন্ধ রাখতে পারবেন।
+- Feature Status: Available, Needs Permission, Unsupported, Error।
+- Experimental Feature Label।
+- Local Feature Configuration।
+- কোনো Feature টাকা দিয়ে Unlock করতে হবে না।
+- কোনো Hidden Paid Feature থাকবে না।
+
+অন্য APK-তে Premium/Subscription/Payment Feature Analysis:
+- Manifest/Code-এ Subscription-সম্পর্কিত Component বা SDK শনাক্ত।
+- Billing Library ও Subscription Metadata Inventory।
+- Login/Account-related UI বা API Reference-এর Static Inventory।
+- Authentication Architecture-এর High-level Documentation।
+- নিজের/অনুমোদিত অ্যাপের Test Configuration যাচাই।
+- Premium/Payment/License Check bypass, Patch বা Unlock নয়।
+- অন্য অ্যাপের Paid Content বিনামূল্যে চালু করার ব্যবস্থা নয়।
+
+15. LOGIN / ACCOUNT MANAGEMENT CLARIFICATION
+-------------------------------------------
+আমাদের RE Workbench-এর নিজস্ব Login/Account থাকবে না।
+
+অ্যাপের নিজের ব্যবহার:
+- No Sign Up।
+- No Login।
+- No Password।
+- No Cloud Account।
+- No Account Sync।
+- Local Settings ও Local Projects।
+- Local Export/Import Backup।
+- চাইলে Device-local App Lock ঐচ্ছিক; এটি Account Login নয়।
+
+APK Analysis-এর Login/Auth Inspection:
+- Login Screen Resource ও Related Class খুঁজে দেখানো।
+- Authentication SDK/Library Inventory।
+- Auth-related API Endpoint Reference।
+- OAuth/OIDC Configuration Metadata Inspection।
+- Manifest ও Deep Link Configuration Review।
+- Local Authentication Flow Documentation।
+- Sensitive Token/Password-এর Value সংগ্রহ বা প্রকাশ নয়।
+- অন্য অ্যাপের Login Bypass, Session Hijack, Credential Theft বা
+  Authentication Circumvention নয়।
+
+16. COMPARISON & DIFFERENCE ENGINE
+----------------------------------
+- APK vs APK।
+- APK Version vs Version।
+- DEX vs DEX।
+- Class/Method/Field Compare।
+- Manifest Compare।
+- Permission Difference।
+- Resource Compare।
+- String Pool Compare।
+- Native Library Compare।
+- Certificate Metadata Compare।
+- File/Folder Compare।
+- Binary Hex Difference।
+- Before/After Project Diff।
+- Added/Removed/Changed Summary।
+- Exportable Difference Report।
+
+17. ARCHIVE & FORMAT SUPPORT
+----------------------------
+- ZIP, TAR, GZIP, 7Z।
+- RAR Read/Extract Support, লাইব্রেরি ও License অনুযায়ী।
+- APK, APKS, XAPK, AAB।
+- JAR, DEX, ODEX, VDEX, OAT।
+- ELF ও Shared Library।
+- XML, JSON, SQLite Database।
+- Unknown File Signature Detection।
+- Archive Integrity Check।
+- Nested Archive Preview।
+- Safe Extraction Path Validation।
+- Archive Bomb/Path Traversal-এর বিরুদ্ধে সুরক্ষা।
+
+18. DATABASE STUDIO
+-------------------
+- SQLite Database Browser।
+- Table/Index/View Explorer।
+- Schema Viewer।
+- SQL Query Editor।
+- Read-only Mode Default।
+- Authorized Project-এ Edit Mode।
+- Table Export CSV/JSON।
+- Database Compare।
+- Query History।
+- Large Database Paging।
+- WAL/SHM File Awareness।
+- Sensitive Data Preview-এর আগে সতর্কতা।
+
+19. DEVELOPER TOOLKIT
+---------------------
+- Text/Code Editor।
+- XML/JSON/SQL Editor।
+- Shell Script Viewer/Editor।
+- Regex Tester।
+- Hash Calculator।
+- Base64 Encode/Decode।
+- URL Encode/Decode।
+- Gzip/Zlib Inspection।
+- Hex Converter।
+- Timestamp Converter।
+- Certificate Viewer।
+- File Signature Lookup।
+- Checksum Verification।
+- JSON Formatter।
+- XML Formatter।
+- Diff Tool।
+- Local Terminal।
+- Command History।
+- Tool Help ও Example।
+
+20. PLUGIN SYSTEM
+-----------------
+- Modular Plugin Architecture।
+- Plugin Manifest ও Version।
+- Plugin Permission Declaration।
+- Plugin Compatibility Check।
+- Plugin Enable/Disable।
+- Local Plugin Import।
+- Plugin Signature/Hash Verification।
+- Plugin Update Check ঐচ্ছিক; Manual Install সমর্থন।
+- Offline Plugin Support।
+- Plugin API Documentation।
+- Sandboxed Plugin Execution যেখানে সম্ভব।
+- Plugin Crash Isolation।
+- কোনো Paid Plugin বা Premium Plugin থাকবে না।
+- Plugin যেন অনুমতি ছাড়া File/Network/System Access না পায়।
+
+21. REPORT & EXPORT CENTER
+--------------------------
+- HTML Report।
+- JSON Report।
+- TXT Report।
+- CSV Report।
+- PDF Report ঐচ্ছিক।
+- APK Metadata Report।
+- DEX Structure Report।
+- Manifest/Permission Report।
+- Security Findings Report।
+- Binary Metadata Report।
+- Comparison Report।
+- Shizuku/Root Capability Log।
+- Report Template।
+- Finding Evidence Reference।
+- Hash ও Analysis Timestamp।
+- Sensitive Value Redaction।
+- Share/Save/Print।
+
+22. PROJECT WORKSPACE & HISTORY
+-------------------------------
+- Local Project Workspace।
+- একাধিক APK Project।
+- Project Rename/Archive/Delete।
+- Recent Analysis।
+- Analysis History।
+- Saved Search।
+- Bookmarks।
+- Analyst Notes।
+- Custom Tags।
+- Reopen Previous Analysis।
+- Cache Management।
+- Workspace Backup/Restore।
+- Crash Recovery।
+- Project Integrity Check।
+- কোনো Cloud Sync বাধ্যতামূলক নয়।
+
+23. SEARCH & INDEX ENGINE
+-------------------------
+- Global Search।
+- Class/Method/Field Search।
+- String Search।
+- Resource Search।
+- Manifest Search।
+- File/Folder Search।
+- Regex Search।
+- Case-sensitive/Insensitive Search।
+- Search Result Filters।
+- Search Result Jump-to-Source।
+- Cross-project Search, ব্যবহারকারী চালু করলে।
+- Incremental Local Indexing।
+- Index Rebuild/Cache Clear।
+
+24. UI / ACCESSIBILITY / CUSTOMIZATION
+--------------------------------------
+- Dark, Light ও System Theme।
+- Custom Accent Color।
+- বাংলা ও ইংরেজি UI।
+- ভবিষ্যতে অতিরিক্ত ভাষা।
+- ফোন ও Tablet Responsive Layout।
+- Dual-pane ও Single-pane Layout।
+- Bottom Navigation/Sidebar।
+- Customizable Toolbar।
+- Font Size ও Code Font Settings।
+- Line Number Toggle।
+- Syntax Theme।
+- Compact/Comfortable Density।
+- Haptic Feedback Optional।
+- Accessibility Labels।
+- Screen Reader Support।
+- High Contrast Mode।
+- Confirm Destructive Actions।
+- Beginner/Advanced Mode Switch।
+
+25. SETTINGS & PRIVACY CENTER
+-----------------------------
+- Permission Dashboard।
+- Storage Access Management।
+- Shizuku Connection & Permission।
+- Root Status।
+- Network Access Preference।
+- Offline Mode।
+- Cache/Data Management।
+- Export/Import Settings।
+- Local Backup।
+- Clear History।
+- Crash Log Sharing শুধুমাত্র User Consent-এ।
+- Privacy Policy ও Open-source Licenses।
+- No Ads/No Tracking Disclosure।
+- Feature/Module Status।
+
+26. PERFORMANCE & RELIABILITY
+-----------------------------
+- Large APK Streaming/Incremental Parsing।
+- Memory-efficient DEX Indexing।
+- Background Work Queue।
+- Pause/Resume যেখানে সম্ভব।
+- Cancellation Support।
+- Low-memory Mode।
+- Cache Limit।
+- Progress Reporting।
+- Crash-safe Workspace।
+- Atomic File Writes।
+- Backup Before Modification।
+- Corrupt File Handling।
+- Unsupported Format Explanation।
+- Battery/CPU Usage Controls।
+- Android Version Compatibility Matrix।
+
+27. TECHNICAL ARCHITECTURE
+--------------------------
+প্রস্তাবিত Stack (চূড়ান্ত করার আগে License ও Compatibility যাচাই):
+
+- UI: Kotlin + Android Jetpack।
+- UI Architecture: MVVM/Clean Architecture।
+- Native Engine: প্রয়োজন অনুযায়ী C/C++।
+- APK/DEX Parsing: উপযুক্ত Android Bytecode Libraries।
+- Smali: Smali/Baksmali।
+- Java-like Decompiler: JADX।
+- Resource Processing: APKTool-সংশ্লিষ্ট উপযুক্ত Components।
+- Database: SQLite/Room।
+- Search: Local Index/SQLite FTS।
+- Binary Analysis: নিজস্ব নিরাপদ Parser + প্রয়োজনীয় Native Libraries।
+- Rules: YARA-Compatible Integration।
+- Graph: Custom Graph Renderer।
+- Build: Gradle।
+- Version Control: Git।
+- Testing: Unit, Instrumentation, Fuzz ও Compatibility Tests।
+
+প্রতিটি Third-party Library-এর:
+- License।
+- Version।
+- Source Repository।
+- Security Advisory।
+- Maintenance Status।
+- Offline Compatibility।
+- APK Size/Memory Impact।
+নথিভুক্ত করতে হবে।
+
+28. CAPABILITY MODES
+--------------------
+MODE A — STANDARD (No Root/No Shizuku)
+- SAF দিয়ে অনুমোদিত ফাইল অ্যাক্সেস।
+- APK/DEX/Resource Static Analysis।
+- Code Viewer/Decompiler।
+- Report ও Compare।
+- Local Database/Editor।
+- অধিকাংশ Offline Tools।
+
+MODE B — SHIZUKU
+- Shizuku অনুমোদিত API-তে অতিরিক্ত System/Package Access।
+- Advanced Package Inventory।
+- Supported System Operations।
+- Permission-ভিত্তিক Shell/Service Integration।
+- Standard Mode-এর সব ফিচার।
+
+MODE C — ROOT
+- ব্যবহারকারী Root অনুমোদন দিলে Supported Root-only Operations।
+- Root File Access।
+- অতিরিক্ত System Inspection।
+- সব Root Action-এ Confirmation ও Audit Log।
+
+MODE D — EMULATOR / TEST DEVICE
+- Controlled Dynamic Analysis।
+- Logcat/Crash Observation।
+- Test Session ও Evidence।
+- Device/Android Version অনুযায়ী সীমাবদ্ধতা।
+
+কোনো Mode-ই সব Android ডিভাইসে সব কাজের নিশ্চয়তা দেবে না।
+Android Version, OEM Restrictions, Permission এবং Hardware অনুযায়ী
+Feature Availability বদলাবে।
+
+29. SECURITY, ETHICS & LEGAL BOUNDARIES
+---------------------------------------
+- নিজের, Open-source বা লিখিত অনুমতিপ্রাপ্ত APK বিশ্লেষণ।
+- Original APK অপরিবর্তিত রেখে আলাদা Working Copy।
+- Sensitive Data Masking।
+- কোনো Password/Token/Private Key চুরি বা প্রকাশ নয়।
+- Login/Payment/License/Premium Bypass নয়।
+- Malware তৈরি, ছড়ানো বা গোপনীয়তা লঙ্ঘনের সুবিধা নয়।
+- অন্যের ডিভাইসে অনুমতি ছাড়া System Operation নয়।
+- Shizuku/Root Permission-এর স্পষ্ট Consent।
+- Destructive Operation-এর আগে Confirmation।
+- Analysis Finding-এর Evidence ও Confidence দেখানো।
+- False Positive/False Negative সম্পর্কে সতর্কতা।
+- নিরাপদ File Parsing ও Archive Extraction।
+- Plugin Permission ও Supply-chain Verification।
+
+30. IMPORTANT TECHNICAL LIMITATIONS
+------------------------------------
+- Decompiled Code সাধারণত Original Source Code নয়।
+- Compiler Optimization, Obfuscation, Shrinking ও Minification-এর
+  কারণে Class/Method Name বা Structure হারিয়ে যেতে পারে।
+- JADX-এর Java-like Output-এ ভুল/অসম্পূর্ণ Reconstruction হতে পারে।
+- Native C/C++ Code থেকে মূল Source Code নিশ্চিতভাবে ফেরত পাওয়া যায় না;
+  Disassembly, Symbols ও Decompiled Pseudocode পাওয়া যেতে পারে।
+- Stripped Symbols, Packed/Encrypted Content বা Custom Runtime থাকলে
+  Analysis সীমিত হতে পারে।
+- AAB/APKS/XAPK-এর সব অংশ বিশ্লেষণ করতে সংশ্লিষ্ট Split/Module দরকার।
+- Shizuku Root-এর সমান নয়; এটি Android-এর অনুমোদিত API/Service
+  সীমার মধ্যে কাজ করে।
+- Shizuku Pairing সাধারণত Android Wireless Debugging/ADB Pairing
+  Flow-এর মাধ্যমে ব্যবহারকারীকে করতে হয়; অ্যাপ নিজে Pairing
+  Permission জোর করে দিতে পারবে না।
+- Root Access-ও Android/OEM/SELinux সীমাবদ্ধতা সম্পূর্ণ দূর করে না।
+- কোনো Scanner শতভাগ Malware/Vulnerability Detection নিশ্চয়তা দেয় না।
+
+31. DEVELOPMENT PRIORITY / PHASES
+---------------------------------
+PHASE 1 — FOUNDATION
+- Project Structure।
+- File Manager।
+- APK Import/Detection।
+- APK Metadata ও Manifest Viewer।
+- DEX Detection ও Basic Browser।
+- Local Workspace।
+- Basic Report।
+- Beginner Wizard।
+
+PHASE 2 — REVERSE ENGINEERING CORE
+- JADX Integration।
+- Smali/Baksmali Integration।
+- Resource/Manifest Studio।
+- MultiDEX Support।
+- Search/XREF।
+- Code Navigation।
+- APK Compare।
+
+PHASE 3 — SHIZUKU & DEVICE INTEGRATION
+- Shizuku Status/Permission Manager।
+- Pairing Guide।
+- Capability Detection।
+- Shizuku Service Adapter।
+- Standard Mode Fallback।
+- Optional Root Adapter।
+
+PHASE 4 — SECURITY & BINARY
+- Static Security Rules।
+- YARA Integration।
+- ELF/Binary Analyzer।
+- Native Library Inspector।
+- SBOM/Dependency Inventory।
+- Security Report।
+
+PHASE 5 — ADVANCED WORKBENCH
+- Graph Engine।
+- Dynamic Analysis।
+- SQLite Studio।
+- Plugin API।
+- Batch Analysis।
+- Advanced Compare।
+- Custom Rules।
+- Optional Local AI Explanation।
+
+PHASE 6 — QUALITY & RELEASE
+- Performance Optimization।
+- Android Version Compatibility।
+- Accessibility।
+- Bengali/English Localization।
+- Automated Tests।
+- Fuzz Testing।
+- License Audit।
+- Security Audit।
+- Documentation।
+- Public Open-source Release।
+
+32. ACCEPTANCE CHECKLIST
+------------------------
+[ ] কোনো Login/Sign Up ছাড়াই অ্যাপ চালু হয়।
+[ ] কোনো Premium/Payment/Subscription Lock নেই।
+[ ] Core Analysis Offline-এ চলে।
+[ ] Root ছাড়াই Basic Analysis চলে।
+[ ] Shizuku Optional এবং Permission-based।
+[ ] Shizuku না থাকলে Standard Mode সচল থাকে।
+[ ] Root Optional।
+[ ] APK Import ও Metadata Analysis কাজ করে।
+[ ] Manifest ও Permission Viewer কাজ করে।
+[ ] DEX Browser ও Decompiler কাজ করে।
+[ ] Smali Viewer কাজ করে।
+[ ] Resource Explorer কাজ করে।
+[ ] Beginner Wizard ব্যবহারযোগ্য।
+[ ] Code Explanation-এ Decompilation Limitation স্পষ্ট।
+[ ] Report Export কাজ করে।
+[ ] APK Compare কাজ করে।
+[ ] Security Finding-এর Evidence থাকে।
+[ ] Sensitive Data অযথা প্রকাশ হয় না।
+[ ] Original APK অক্ষত থাকে।
+[ ] Plugin Permission স্পষ্ট।
+[ ] কোনো বিজ্ঞাপন/Tracking নেই।
+[ ] Source Code ও Build Instructions Public।
+[ ] Third-party License/Attribution অন্তর্ভুক্ত।
+
+============================================================
+FINAL PRODUCT DEFINITION
+============================================================
+একটি Android-first, Offline-first, Open-source Reverse Engineering
+Workstation; যেখানে File Manager, APK/DEX Decompiler, Smali ও Resource
+Studio, Binary/Native Analysis, Static Security Audit, Comparison,
+Shizuku Integration, Optional Root, Controlled Dynamic Analysis,
+Beginner-friendly Guided Workflow এবং Report/Plugin System থাকবে।
+
+সব ব্যবহারকারীর জন্য সব Feature বিনামূল্যে থাকবে।
+কোনো Premium Tier, Login, Account বা বাধ্যতামূলক Cloud Service থাকবে না।
+
+প্রধান লক্ষ্য:
+“যারা Coding জানেন না, তারাও যেন নিজের বা অনুমোদিত APK নির্বাচন করে
+সহজ Wizard-এর মাধ্যমে Analysis চালাতে, Decompiled Output বুঝতে,
+Code/Resource খুঁজতে, তুলনা করতে এবং Report তৈরি করতে পারেন।”
+
+তবে Decompilation-কে কখনো Original Source Code-এর নিশ্চয়তা হিসেবে
+দেখানো যাবে না এবং কোনো Security/Access Control Bypass Feature
+এই পণ্যের অংশ হবে না।
+============================================================
+END OF SPECIFICATION
+============================================================
