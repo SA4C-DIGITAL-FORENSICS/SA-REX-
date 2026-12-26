@@ -2,6 +2,7 @@ package com.sa4c.sarex
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
 import java.io.File
 import java.nio.ByteBuffer
@@ -53,11 +54,18 @@ fun analyze(context: Context, apk: File): Result {
 
     val components = mutableListOf<String>()
     var exported = 0
-    listOf("Activity" to info.activities, "Service" to info.services, "Receiver" to info.receivers, "Provider" to info.providers)
-        .forEach { (type, list) -> list?.forEach {
-            if (it.exported) exported++
-            components += "$type: ${it.name}" + if (it.exported) "  [exported]" else ""
-        } }
+    // explicit ComponentInfo type: a mixed array list here failed ART verification
+    fun addComponents(type: String, list: Array<out ComponentInfo>?) {
+        if (list == null) return
+        for (item: ComponentInfo in list) {
+            if (item.exported) exported++
+            components += "$type: ${item.name}" + if (item.exported) "  [exported]" else ""
+        }
+    }
+    addComponents("Activity", info.activities)
+    addComponents("Service", info.services)
+    addComponents("Receiver", info.receivers)
+    addComponents("Provider", info.providers)
 
     val findings = mutableListOf<String>()
     if (app.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) findings += "সম্ভাব্য ঝুঁকি: debuggable চালু"

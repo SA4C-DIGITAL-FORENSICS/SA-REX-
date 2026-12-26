@@ -10,8 +10,8 @@ android {
         applicationId = "com.sa4c.sarex"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.3"
+        versionCode = 8
+        versionName = "0.4.0"
     }
     buildTypes.getByName("release") {
         isMinifyEnabled = false
@@ -26,6 +26,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation(project(":terminal-view"))
     implementation("io.github.skylot:jadx-core:1.5.1")
     implementation("io.github.skylot:jadx-dex-input:1.5.1")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

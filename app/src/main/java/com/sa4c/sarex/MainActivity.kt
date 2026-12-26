@@ -96,7 +96,7 @@ private fun App() {
     BackHandler(screen != null) { screen = null }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(screen ?: "SA REX", fontSize = 26.sp, fontWeight = FontWeight.Black)
+        Text(screen ?: "SA REX  v0.4.0", fontSize = 26.sp, fontWeight = FontWeight.Black)
         Text(message, color = Purple)
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         val current = screen
@@ -109,8 +109,9 @@ private fun App() {
             LazyVerticalGrid(GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(tools) { tool ->
-                    val ready = tools.indexOf(tool) < 5 || tool in extraTools
-                    Card({ if (result != null || tool in extraTools) screen = tool else message = "আগে একটি APK নির্বাচন করুন" },
+                    val ready = tools.indexOf(tool) < 5 || tool in extraTools || tool == "💻 Terminal"
+                    Card({ if (tool == "💻 Terminal") context.startActivity(android.content.Intent(context, TerminalActivity::class.java))
+                        else if (result != null || tool in extraTools) screen = tool else message = "আগে একটি APK নির্বাচন করুন" },
                         Modifier.height(92.dp), enabled = ready) {
                         Box(Modifier.fillMaxSize().padding(6.dp), Alignment.Center) {
                             Text(if (ready) tool else "$tool\n(আসছে)", textAlign = TextAlign.Center, fontSize = 13.sp)
