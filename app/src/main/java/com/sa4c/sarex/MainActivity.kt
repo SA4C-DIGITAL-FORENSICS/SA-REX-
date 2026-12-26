@@ -38,6 +38,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (state == null) cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        val crash = File(filesDir, "crash.txt")
+        if (crash.exists()) {
+            val view = android.widget.TextView(this).apply {
+                text = "আগেরবার অ্যাপ বন্ধ হয়েছিল। এই লেখাটি কপি করে পাঠান:\n\n" + crash.readText()
+                setTextIsSelectable(true)
+                setPadding(32, 96, 32, 96)
+            }
+            crash.delete()
+            setContentView(android.widget.ScrollView(this).apply { addView(view) })
+            return
+        }
         setContent {
             MaterialTheme(darkColorScheme(primary = Blue, secondary = Purple,
                 background = Color(0xFF070914), surface = Color(0xFF121627))) {
