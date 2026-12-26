@@ -69,6 +69,8 @@ class TerminalActivity : Activity(), TerminalSessionClient, TerminalViewClient {
     override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession) = false
     override fun onEmulatorSet() {}
 
+    override fun hasLogLevelDebug() = false
+    override fun hasLogLevelVerbose() = false
     override fun logError(tag: String?, message: String?) {}
     override fun logWarn(tag: String?, message: String?) {}
     override fun logInfo(tag: String?, message: String?) {}
