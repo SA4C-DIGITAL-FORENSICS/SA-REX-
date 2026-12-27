@@ -77,6 +77,8 @@ private fun Explorer(refresh: Int) {
     var hidden by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("") }
     var dex by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    var chooser by remember { mutableStateOf<Pair<Int, Item>?>(null) }
+    var hexMode by remember { mutableStateOf(false) }
 
     fun work(block: () -> Unit) = scope.launch {
         message = "কাজ চলছে…"
@@ -90,24 +92,32 @@ private fun Explorer(refresh: Int) {
         if (item.folder) { panes[i] = if (l.zip == null) Loc(file) else l.copy(inner = l.inner + item.name + "/"); return }
         if (l.zip == null && file.extension.lowercase() == "apk") { apk = file; return }
         if (l.zip == null && file.extension.lowercase() in listOf("zip", "jar", "apks", "xapk")) { panes[i] = l.copy(zip = file); return }
-        if (file.extension.lowercase() == "dex") {
-            work {
-                val temp = File(c.cacheDir, "edit.dex")
-                if (l.zip == null) file.copyTo(temp, overwrite = true)
-                else ZipFile(l.zip).use { z -> z.getInputStream(z.getEntry(l.inner + item.name)).use { s ->
-                    temp.outputStream().use { s.copyLimited(it, 48L * 1024 * 1024) } } }
-                dex = i to item.name
-            }
-            return
-        }
-        if (item.size > 300_000) { message = "Editor-এর জন্য ফাইলটি বড় (সীমা 300 KB)"; return }
+        chooser = i to item
+    }
+    fun openAs(i: Int, item: Item, kind: String) {
+        chooser = null
+        val l = panes[i]
+        val limit = when (kind) { "dex" -> 48L * 1024 * 1024; "hex" -> 32_768L; else -> 300_000L }
+        if (item.size > limit) { message = "এই editor-এর জন্য ফাইলটি বড় (সীমা ${limit / 1024} KB)"; return }
         work {
-            val bytes = if (l.zip == null) file.readBytes()
-                else ZipFile(l.zip).use { z -> z.getInputStream(z.getEntry(l.inner + item.name)).use { it.readBytes() } }
-            require(0.toByte() !in bytes) { "Binary ফাইল, text editor-এ খোলা যাবে না" }
-            text = bytes.toString(Charsets.UTF_8)
-            require(text.toByteArray().contentEquals(bytes)) { "UTF-8 text নয়" }
-            edit = i to item.name
+            val bytes = if (l.zip == null) File(l.dir, item.name).readBytes()
+                else ZipFile(l.zip).use { z -> z.getInputStream(z.getEntry(l.inner + item.name)).use { s ->
+                    java.io.ByteArrayOutputStream().also { s.copyLimited(it, limit) }.toByteArray() } }
+            if (kind == "dex") {
+                require(bytes.size > 112 && String(bytes, 0, 4, Charsets.ISO_8859_1) == "dex\n") { "এটি DEX ফাইল নয়" }
+                File(c.cacheDir, "edit.dex").writeBytes(bytes)
+                dex = i to item.name
+            } else {
+                if (kind == "hex") {
+                    text = bytes.toList().chunked(8).joinToString("\n") { row -> row.joinToString(" ") { "%02X".format(it) } }
+                } else {
+                    require(0.toByte() !in bytes) { "Binary ফাইল। Hex Editor বেছে নিন" }
+                    text = bytes.toString(Charsets.UTF_8)
+                    require(text.toByteArray().contentEquals(bytes)) { "UTF-8 text নয়। Hex Editor বেছে নিন" }
+                }
+                hexMode = kind == "hex"
+                edit = i to item.name
+            }
         }
     }
 
@@ -138,8 +148,13 @@ private fun Explorer(refresh: Int) {
                     val (i, name) = editing
                     val l = panes[i]
                     work {
-                        if (l.zip == null) File(l.dir, name).writeText(text)
-                        else panes[i] = l.copy(zip = repack(l.zip, l.inner + name, text.toByteArray(), c.cacheDir))
+                        val data = if (hexMode) {
+                            val digits = text.filterNot { it.isWhitespace() }
+                            require(digits.length % 2 == 0 && digits.all { Character.digit(it, 16) >= 0 }) { "ভুল hex: প্রতি byte-এ দুটি অক্ষর (0-9, A-F)" }
+                            digits.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+                        } else text.toByteArray()
+                        if (l.zip == null) File(l.dir, name).writeBytes(data)
+                        else panes[i] = l.copy(zip = repack(l.zip, l.inner + name, data, c.cacheDir))
                         edit = null
                     }
                 }) { Text("💾 Save") } }
@@ -151,7 +166,7 @@ private fun Explorer(refresh: Int) {
 
     BackHandler(panes[active] != Loc(root)) { panes[active] = panes[active].up() }
     Column(Modifier.fillMaxSize()) {
-        Row { Text("SA REX v0.7", Modifier.weight(1f).padding(12.dp))
+        Row { Text("SA REX v0.8", Modifier.weight(1f).padding(12.dp))
             TextButton({ c.startActivity(Intent(c, TerminalActivity::class.java)) }) { Text("Terminal") }
             TextButton({ c.startActivity(Intent(c, MainActivity::class.java)) }) { Text("Tools") } }
         Text(panes[active].title.let { if (it.length > 48) "…" + it.takeLast(47) else it }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
@@ -194,6 +209,16 @@ private fun Explorer(refresh: Int) {
     if (info.isNotEmpty()) AlertDialog(onDismissRequest = { info = "" },
         text = { androidx.compose.foundation.text.selection.SelectionContainer { Text(info) } },
         confirmButton = { TextButton({ info = "" }) { Text("ঠিক আছে") } })
+
+    chooser?.let { (i, f) ->
+        AlertDialog(onDismissRequest = { chooser = null }, title = { Text("Open with… ${f.name}") },
+            text = { Column {
+                TextButton({ openAs(i, f, "text") }) { Text("Text Editor") }
+                TextButton({ openAs(i, f, "hex") }) { Text("Hex Editor") }
+                TextButton({ openAs(i, f, "dex") }) { Text("Dex / Smali Editor") }
+            } },
+            confirmButton = { TextButton({ chooser = null }) { Text("বাতিল") } })
+    }
 
     menu?.let { (i, f) ->
         val l = panes[i]
