@@ -22,6 +22,76 @@ public final class Axml implements Values {
         walk(document.getDocumentElement());
     }
 
+    private static final String[] FLAGS = {"debuggable", "allowBackup", "usesCleartextTraffic", "extractNativeLibs", "requestLegacyExternalStorage", "largeHeap"};
+    private static final int[] IDS = {0x0101000f, 0x01010280, 0x010104ec, 0x010104ea, 0x01010603, 0x0101035a};
+
+    private ResXmlElement application() {
+        Iterator<ResXmlElement> c = document.getDocumentElement().getElements("application");
+        return c.hasNext() ? c.next() : null;
+    }
+
+    private void reload() {
+        attributes.clear();
+        owners.clear();
+        walk(document.getDocumentElement());
+    }
+
+    public boolean removable(int i) { return true; }
+
+    public void remove(int i) {
+        ResXmlAttribute a = attributes.get(i);
+        a.removeSelf();
+        reload();
+    }
+
+    public String[] flags() { return application() == null ? new String[0] : FLAGS; }
+
+    public void addFlag(String name) {
+        for (int i = 0; i < FLAGS.length; i++)
+            if (FLAGS[i].equals(name)) application().getOrCreateAndroidAttribute(name, IDS[i]).setValueAsBoolean(true);
+        reload();
+    }
+
+    /** tag "uses-permission" adds a permission; otherwise sets android:name=value on the first such element. */
+    public void addCustom(String tag, String name, String value) {
+        ResXmlElement root = document.getDocumentElement();
+        ResXmlElement target;
+        if (tag.startsWith("+")) { // new child of <application>, e.g. +activity
+            if (application() == null) throw new IllegalArgumentException("application নেই");
+            target = application().newElement(tag.substring(1));
+            name = "name";
+        } else if (tag.equals("uses-permission")) {
+            target = root.newElement(tag);
+            name = "name";
+        } else if (tag.equals("manifest")) target = root;
+        else if (tag.equals("application")) target = application();
+        else {
+            if (application() == null) throw new IllegalArgumentException("application নেই");
+            Iterator<ResXmlElement> c = application().getElements(tag);
+            target = c.hasNext() ? c.next() : null;
+        }
+        if (target == null) throw new IllegalArgumentException("element পাওয়া যায়নি: " + tag);
+        int id;
+        try {
+            id = Class.forName("android.R$attr").getField(name).getInt(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("অজানা android attribute: " + name);
+        }
+        ResXmlAttribute a = target.getOrCreateAndroidAttribute(name, id);
+        if (value.equals("true") || value.equals("false")) a.setValueAsBoolean(value.equals("true"));
+        else if (value.matches("-?\\d{1,9}")) a.setTypeAndData(ValueType.DEC, Integer.parseInt(value));
+        else a.setValueAsString(value);
+        reload();
+    }
+
+    public void removeElement(int i) {
+        ResXmlElement e = attributes.get(i).getParentElement();
+        String tag = e.getName();
+        if (tag.equals("manifest") || tag.equals("application")) throw new IllegalArgumentException(tag + " মোছা যাবে না");
+        e.removeSelf();
+        reload();
+    }
+
     private void walk(ResXmlElement element) {
         Iterator<ResXmlAttribute> a = element.getAttributes();
         while (a.hasNext()) {

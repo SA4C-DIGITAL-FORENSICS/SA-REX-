@@ -8,4 +8,10 @@ public interface Values {
     boolean editable(int i);
     void set(int i, String text);
     byte[] bytes();
+    default boolean removable(int i) { return false; }
+    default void remove(int i) { }
+    default String[] flags() { return new String[0]; }
+    default void addFlag(String name) { }
+    default void removeElement(int i) { }
+    default void addCustom(String tag, String name, String value) { }
 }

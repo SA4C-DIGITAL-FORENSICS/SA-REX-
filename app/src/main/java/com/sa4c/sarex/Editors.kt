@@ -63,6 +63,11 @@ fun TextEditor(data: ByteArray, onSave: (ByteArray) -> Unit, onClose: () -> Unit
         Row {
             TextButton({ restore(history.undo(lines.toList())) }) { Text("↶ Undo") }
             TextButton({ restore(history.redo(lines.toList())) }) { Text("↷ Redo") }
+            TextButton({
+                val n = find.toIntOrNull()
+                if (n == null || n !in 1..lines.size) status = "'খুঁজুন' ঘরে লাইন নম্বর লিখুন (১-${lines.size})"
+                else scope.launch { list.scrollToItem(n - 1) }
+            }) { Text("লাইনে যান") }
         }
         Row {
             TextButton({
@@ -108,13 +113,16 @@ fun TextEditor(data: ByteArray, onSave: (ByteArray) -> Unit, onClose: () -> Unit
                 picked = null
             }) { Text("লাইন মুছুন") } })
     }
-    if (leaving) Discard(onClose) { leaving = false }
+    if (leaving) Discard({ leaving = false; scope.launch {
+        runCatching { withContext(Dispatchers.IO) { onSave(lines.joinToString("\n").toByteArray()) } }
+            .onSuccess { onClose() }.onFailure { status = "ব্যর্থ: ${it.message}" }
+    } }, onClose) { leaving = false }
 }
 
 @Composable
-private fun Discard(onDiscard: () -> Unit, onStay: () -> Unit) {
-    AlertDialog(onDismissRequest = onStay, title = { Text("Save না করে বন্ধ করবেন?") },
-        confirmButton = { TextButton(onDiscard) { Text("বন্ধ করুন") } },
+private fun Discard(onSave: () -> Unit, onDiscard: () -> Unit, onStay: () -> Unit) {
+    AlertDialog(onDismissRequest = onStay, title = { Text("পরিবর্তন সেভ করবেন?") },
+        confirmButton = { Row { TextButton(onDiscard) { Text("বাদ দিন") }; TextButton(onSave) { Text("সেভ ও বের হোন") } } },
         dismissButton = { TextButton(onStay) { Text("থাকুন") } })
 }
 
@@ -184,5 +192,9 @@ fun HexEditor(initial: ByteArray, onSave: (ByteArray) -> Unit, onClose: () -> Un
         OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().weight(1f),
             textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp))
     }
-    if (leaving) Discard(onClose) { leaving = false }
+    if (leaving) Discard({ leaving = false; if (apply()) scope.launch {
+        val output = data
+        runCatching { withContext(Dispatchers.IO) { onSave(output) } }
+            .onSuccess { onClose() }.onFailure { status = "ব্যর্থ: ${it.message}" }
+    } }, onClose) { leaving = false }
 }

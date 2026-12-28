@@ -27,12 +27,37 @@ fun XmlEditor(load: () -> Values, onSave: (ByteArray) -> Unit, onClose: () -> Un
     var value by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var changed by remember { mutableStateOf(false) }
-    BackHandler(onBack = onClose)
+    var adding by remember { mutableStateOf(false) }
+    var custom by remember { mutableStateOf(false) }
+    var tag by remember { mutableStateOf("application") }
+    var attr by remember { mutableStateOf("") }
+    var content by remember { mutableStateOf("") }
+    if (custom) AlertDialog(onDismissRequest = { custom = false }, title = { Text("Attribute যোগ") },
+        text = { Column {
+            OutlinedTextField(tag, { tag = it.trim() }, label = { Text("element (uses-permission, application, +activity…)") }, singleLine = true)
+            if (tag != "uses-permission" && !tag.startsWith("+")) OutlinedTextField(attr, { attr = it.trim() }, label = { Text("attribute") }, singleLine = true)
+            OutlinedTextField(content, { content = it }, label = { Text("মান") }, singleLine = true)
+        } },
+        confirmButton = { TextButton({
+            custom = false
+            runCatching { parsed!!.result.getOrThrow().addCustom(tag, attr, content.trim()) }
+                .onSuccess { version++; changed = true }.onFailure { status = "ব্যর্থ: ${it.message}" }
+        }) { Text("যোগ করুন") } },
+        dismissButton = { TextButton({ custom = false }) { Text("বাতিল") } })
+    var leaving by remember { mutableStateOf(false) }
+    fun close() { if (changed) leaving = true else onClose() }
+    BackHandler { close() }
+    if (leaving) AlertDialog(onDismissRequest = { leaving = false }, title = { Text("পরিবর্তন সেভ করবেন?") },
+        confirmButton = { TextButton({ leaving = false; scope.launch {
+            runCatching { withContext(Dispatchers.IO) { onSave(parsed!!.result.getOrThrow().bytes()) } }
+                .onSuccess { onClose() }.onFailure { status = "ব্যর্থ: ${it.message}" }
+        } }) { Text("সেভ ও বের হোন") } },
+        dismissButton = { TextButton(onClose) { Text("বাদ দিন") } })
 
     val xml = parsed?.result?.getOrNull()
     Column(Modifier.fillMaxSize()) {
         Row {
-            TextButton(onClose) { Text("✕ বন্ধ") }
+            TextButton({ close() }) { Text("✕ বন্ধ") }
             TextButton({
                 scope.launch {
                     status = "কাজ চলছে…"
@@ -42,6 +67,16 @@ fun XmlEditor(load: () -> Values, onSave: (ByteArray) -> Unit, onClose: () -> Un
                     if (status == "সংরক্ষণ হয়েছে") changed = false
                 }
             }, enabled = xml != null && changed) { Text("💾 Save") }
+            if (xml != null && xml.flags().isNotEmpty()) Box {
+                TextButton({ adding = true }) { Text("+ Attribute") }
+                DropdownMenu(adding, { adding = false }) {
+                    DropdownMenuItem({ Text("অন্য attribute / permission…") }, { adding = false; custom = true })
+                    xml.flags().forEach { flag -> DropdownMenuItem({ Text("$flag = true") }, {
+                        adding = false
+                        runCatching { xml.addFlag(flag) }.onSuccess { version++; changed = true }.onFailure { status = "ব্যর্থ: ${it.message}" }
+                    }) }
+                }
+            }
         }
         if (status.isNotEmpty()) Text(status, fontSize = 12.sp)
         if (xml == null) {
@@ -53,7 +88,7 @@ fun XmlEditor(load: () -> Values, onSave: (ByteArray) -> Unit, onClose: () -> Un
         LazyColumn(Modifier.weight(1f)) {
             items(rows) { (index, label) ->
                 Text(label, Modifier.fillMaxWidth().clickable {
-                    if (xml.editable(index)) { picked = index; value = xml.value(index).orEmpty() }
+                    if (xml.editable(index) || xml.removable(index)) { picked = index; value = xml.value(index).orEmpty() }
                     else status = "এটি resource reference; বদলাতে ARSC Editor লাগবে"
                 }.padding(8.dp), fontSize = 12.sp)
             }
@@ -69,6 +104,16 @@ fun XmlEditor(load: () -> Values, onSave: (ByteArray) -> Unit, onClose: () -> Un
                     .onFailure { status = "ব্যর্থ: ${it.message}" }
                 picked = null
             }) { Text("ঠিক আছে") } },
-            dismissButton = { TextButton({ picked = null }) { Text("বাতিল") } })
+            dismissButton = { Column {
+                if (xml!!.removable(index)) TextButton({
+                    picked = null
+                    runCatching { xml.remove(index) }.onSuccess { version++; changed = true }.onFailure { status = "ব্যর্থ: ${it.message}" }
+                }) { Text("Attribute মুছুন") }
+                if (xml.removable(index)) TextButton({
+                    picked = null
+                    runCatching { xml.removeElement(index) }.onSuccess { version++; changed = true }.onFailure { status = "ব্যর্থ: ${it.message}" }
+                }) { Text("Element মুছুন") }
+                TextButton({ picked = null }) { Text("বাতিল") }
+            } })
     }
 }

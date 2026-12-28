@@ -16,7 +16,7 @@ import java.util.zip.ZipOutputStream
 private val SIGNATURE = Regex("META-INF/([^/]+\\.(SF|RSA|DSA|EC)|MANIFEST\\.MF)")
 
 // signing key is created on this phone and never leaves AndroidKeyStore
-private fun sign(input: File, output: File) {
+fun sign(input: File, output: File) {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     if (!store.containsAlias("sarex-sign")) {
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore").apply {
@@ -32,7 +32,7 @@ private fun sign(input: File, output: File) {
 }
 
 /** Writes a changed copy (the original stays). data == null deletes the entry. */
-fun repack(source: File, name: String, data: ByteArray?, temp: File): File {
+fun repack(source: File, name: String, data: ByteArray?, temp: File, extra: Map<String, ByteArray> = emptyMap()): File {
     val apk = source.extension.equals("apk", true)
     val out = if (source.nameWithoutExtension.endsWith("_mod")) source
         else File(source.parentFile, "${source.nameWithoutExtension}_mod.${source.extension}")
@@ -53,6 +53,10 @@ fun repack(source: File, name: String, data: ByteArray?, temp: File): File {
                 z.putNextEntry(entry)
                 if (replaced != null) z.write(replaced) else zip.getInputStream(old).use { it.copyTo(z) }
                 z.closeEntry()
+            }
+            for ((path, bytes) in extra) {
+                require(zip.getEntry(path) == null) { "একই নামে ফাইল আছে: $path" }
+                z.putNextEntry(ZipEntry(path)); z.write(bytes); z.closeEntry()
             }
             if (data != null && zip.getEntry(name) == null) {
                 z.putNextEntry(ZipEntry(name))

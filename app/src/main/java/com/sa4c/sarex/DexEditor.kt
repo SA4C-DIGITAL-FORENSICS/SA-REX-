@@ -87,6 +87,9 @@ fun DexEditor(dexFile: File, onSave: (ByteArray) -> Unit, onClose: () -> Unit) {
     var history by remember { mutableStateOf(History<String>()) }
     var status by remember { mutableStateOf("") }
 
+    var dirty by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun guard(action: () -> Unit) { if (dirty && type != null) leaving = action else action() }
     fun work(block: () -> Unit) = scope.launch {
         status = "কাজ চলছে…"
         status = withContext(Dispatchers.Default) {
@@ -96,24 +99,30 @@ fun DexEditor(dexFile: File, onSave: (ByteArray) -> Unit, onClose: () -> Unit) {
     fun show(m: String) { mode = m; type = null; work { val d = load(dexFile)
         list = if (m == "Classes") d.classes.map { it.type }.sorted() else strings(d) } }
     LaunchedEffect(Unit) { show("Classes") }
-    BackHandler { if (type != null) type = null else onClose() }
+    BackHandler { if (type != null) guard { dirty = false; type = null } else onClose() }
+    leaving?.let { go ->
+        AlertDialog(onDismissRequest = { leaving = null }, title = { Text("পরিবর্তন সেভ করবেন?") },
+            confirmButton = { TextButton({ leaving = null; val current = type!!
+                work { rebuild(dexFile, current, code, dir); onSave(dexFile.readBytes()); dirty = false; go() } }) { Text("সেভ ও বের হোন") } },
+            dismissButton = { TextButton({ leaving = null; dirty = false; go() }) { Text("বাদ দিন") } })
+    }
 
     Column(Modifier.fillMaxSize()) {
-        Row { TextButton(onClose) { Text("✕") }
-            TextButton({ show("Classes") }) { Text("Classes") }
-            TextButton({ show("Strings") }) { Text("Strings") } }
+        Row { TextButton({ guard(onClose) }) { Text("✕") }
+            TextButton({ guard { dirty = false; show("Classes") } }) { Text("Classes") }
+            TextButton({ guard { dirty = false; show("Strings") } }) { Text("Strings") } }
         if (status.isNotEmpty()) Text(status, Modifier.heightIn(max = 160.dp), fontSize = 12.sp)
         val current = type
         if (current != null) {
             Text(current, fontSize = 12.sp)
             Row {
-                TextButton({ type = null }) { Text("← তালিকা") }
-                TextButton({ history.undo(code)?.let { code = it } }) { Text("↶") }
-                TextButton({ history.redo(code)?.let { code = it } }) { Text("↷") }
-                TextButton({ work { rebuild(dexFile, current, code, dir); onSave(dexFile.readBytes()) } }) { Text("💾 Save") }
+                TextButton({ guard { dirty = false; type = null } }) { Text("← তালিকা") }
+                TextButton({ history.undo(code)?.let { code = it; dirty = true } }) { Text("↶") }
+                TextButton({ history.redo(code)?.let { code = it; dirty = true } }) { Text("↷") }
+                TextButton({ work { rebuild(dexFile, current, code, dir); onSave(dexFile.readBytes()); dirty = false } }) { Text("💾 Save") }
                 TextButton({ work { list = xref(load(dexFile), current, true); mode = "XREF"; type = null } }) { Text("XREF") }
             }
-            OutlinedTextField(code, { if (it != code) history.record(code); code = it }, Modifier.fillMaxSize(), visualTransformation = CodeColors, textStyle = LocalTextStyle.current.copy(fontSize = 11.sp))
+            OutlinedTextField(code, { if (it != code) { history.record(code); dirty = true }; code = it }, Modifier.fillMaxSize(), visualTransformation = CodeColors, textStyle = LocalTextStyle.current.copy(fontSize = 11.sp))
         } else {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("$mode: খুঁজুন (${list.size})") }, singleLine = true)
             val shown = remember(list, query) { list.filter { it.contains(query, true) } }
