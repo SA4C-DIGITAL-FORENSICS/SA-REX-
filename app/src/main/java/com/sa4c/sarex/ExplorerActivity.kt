@@ -69,8 +69,7 @@ private fun Explorer(refresh: Int) {
     var message by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf<Pair<Int, Item>?>(null) }
     var apk by remember { mutableStateOf<File?>(null) }
-    var edit by remember { mutableStateOf<Pair<Int, String>?>(null) } // pane, entry or file name
-    var text by remember { mutableStateOf("") }
+    var edit by remember { mutableStateOf<Triple<Int, String, ByteArray>?>(null) } // pane, name, content
     var input by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -79,6 +78,24 @@ private fun Explorer(refresh: Int) {
     var dex by remember { mutableStateOf<Pair<Int, String>?>(null) }
     var chooser by remember { mutableStateOf<Pair<Int, Item>?>(null) }
     var hexMode by remember { mutableStateOf(false) }
+    var axml by remember { mutableStateOf<Triple<Int, String, ByteArray>?>(null) }
+    var valueMode by remember { mutableStateOf("axml") }
+    var language by remember { mutableStateOf("bn") }
+    var searchApk by remember { mutableStateOf<File?>(null) }
+    var showApps by remember { mutableStateOf(false) }
+    var tool by remember { mutableStateOf("") }
+    var deep by remember { mutableStateOf(false) }
+    var inContent by remember { mutableStateOf(false) }
+    var hits by remember { mutableStateOf(emptyList<File>()) }
+    var signApk by remember { mutableStateOf<File?>(null) }
+    var selecting by remember { mutableStateOf(false) }
+    val selected = remember { mutableStateListOf<String>() }
+    var sort by remember { mutableIntStateOf(0) }
+    val prefs = remember { c.getSharedPreferences("explorer", 0) }
+    var marks by remember { mutableStateOf(prefs.getStringSet("marks", emptySet())!!.toList().sorted()) }
+    var showMarks by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
+    fun saveMarks(list: List<String>) { marks = list.distinct().sorted(); prefs.edit().putStringSet("marks", marks.toSet()).apply() }
 
     fun work(block: () -> Unit) = scope.launch {
         message = "কাজ চলছে…"
@@ -97,26 +114,26 @@ private fun Explorer(refresh: Int) {
     fun openAs(i: Int, item: Item, kind: String) {
         chooser = null
         val l = panes[i]
-        val limit = when (kind) { "dex" -> 48L * 1024 * 1024; "hex" -> 32_768L; else -> 300_000L }
+        val limit = when (kind) { "arsc", "translate" -> 30L * 1024 * 1024; "axml" -> 4L * 1024 * 1024; "dex" -> 48L * 1024 * 1024; "hex" -> 8L * 1024 * 1024; else -> 3L * 1024 * 1024 }
         if (item.size > limit) { message = "এই editor-এর জন্য ফাইলটি বড় (সীমা ${limit / 1024} KB)"; return }
         work {
             val bytes = if (l.zip == null) File(l.dir, item.name).readBytes()
                 else ZipFile(l.zip).use { z -> z.getInputStream(z.getEntry(l.inner + item.name)).use { s ->
                     java.io.ByteArrayOutputStream().also { s.copyLimited(it, limit) }.toByteArray() } }
-            if (kind == "dex") {
+            if (kind == "axml" || kind == "arsc" || kind == "translate") {
+                valueMode = kind
+                axml = Triple(i, item.name, bytes)
+            } else if (kind == "dex") {
                 require(bytes.size > 112 && String(bytes, 0, 4, Charsets.ISO_8859_1) == "dex\n") { "এটি DEX ফাইল নয়" }
                 File(c.cacheDir, "edit.dex").writeBytes(bytes)
                 dex = i to item.name
             } else {
-                if (kind == "hex") {
-                    text = bytes.toList().chunked(8).joinToString("\n") { row -> row.joinToString(" ") { "%02X".format(it) } }
-                } else {
+                if (kind == "text") {
                     require(0.toByte() !in bytes) { "Binary ফাইল। Hex Editor বেছে নিন" }
-                    text = bytes.toString(Charsets.UTF_8)
-                    require(text.toByteArray().contentEquals(bytes)) { "UTF-8 text নয়। Hex Editor বেছে নিন" }
+                    require(String(bytes, Charsets.UTF_8).toByteArray().contentEquals(bytes)) { "UTF-8 text নয়। Hex Editor বেছে নিন" }
                 }
                 hexMode = kind == "hex"
-                edit = i to item.name
+                edit = Triple(i, item.name, bytes)
             }
         }
     }
@@ -139,34 +156,56 @@ private fun Explorer(refresh: Int) {
         return
     }
 
-    val editing = edit
-    if (editing != null) {
-        BackHandler { edit = null }
-        Column(Modifier.fillMaxSize()) {
-            Row { TextButton({ edit = null }) { Text("✕ বন্ধ") }
-                TextButton({
-                    val (i, name) = editing
-                    val l = panes[i]
-                    work {
-                        val data = if (hexMode) {
-                            val digits = text.filterNot { it.isWhitespace() }
-                            require(digits.length % 2 == 0 && digits.all { Character.digit(it, 16) >= 0 }) { "ভুল hex: প্রতি byte-এ দুটি অক্ষর (0-9, A-F)" }
-                            digits.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-                        } else text.toByteArray()
-                        if (l.zip == null) File(l.dir, name).writeBytes(data)
-                        else panes[i] = l.copy(zip = repack(l.zip, l.inner + name, data, c.cacheDir))
-                        edit = null
-                    }
-                }) { Text("💾 Save") } }
-            Text("${editing.second}  $message", fontSize = 12.sp)
-            OutlinedTextField(text, { text = it }, Modifier.fillMaxSize())
+    axml?.let { (i, name, data) ->
+        XmlEditor({ when (valueMode) { "arsc" -> Arsc(data); "translate" -> Translation(data, language.trim()); else -> Axml(data) } }, onSave = { bytes ->
+            val l = panes[i]
+            if (l.zip == null) File(l.dir, File(name).nameWithoutExtension.removeSuffix("_mod") + "_mod." + File(name).extension).writeBytes(bytes)
+            else panes[i] = l.copy(zip = repack(l.zip, l.inner + name, bytes, c.cacheDir))
+            changed++
+        }, onClose = { axml = null })
+        return
+    }
+
+    if (tool == "plugins") {
+        val chosen = selected.firstOrNull()?.let { File(it) } ?: panes[active].dir
+        Plugins(File(root, "SA-REX/plugins"), chosen) { tool = ""; changed++ }
+        return
+    }
+    if (tool == "remote") {
+        Remote(panes[active].dir) { tool = ""; changed++ }
+        return
+    }
+
+    if (showApps) {
+        InstalledApps(panes[active].dir) { showApps = false; changed++ }
+        return
+    }
+
+    searchApk?.let { file ->
+        DexSearch(file) { searchApk = null; changed++ }
+        return
+    }
+
+    signApk?.let { file ->
+        SignScreen(file, panes[1 - active].dir) { signApk = null; changed++ }
+        return
+    }
+
+    edit?.let { (i, name, data) ->
+        val save: (ByteArray) -> Unit = { bytes ->
+            val l = panes[i]
+            if (l.zip == null) File(l.dir, name).writeBytes(bytes)
+            else panes[i] = l.copy(zip = repack(l.zip, l.inner + name, bytes, c.cacheDir))
+            changed++
         }
+        if (hexMode) HexEditor(data, save) { edit = null } else TextEditor(data, save) { edit = null }
         return
     }
 
     BackHandler(panes[active] != Loc(root)) { panes[active] = panes[active].up() }
     Column(Modifier.fillMaxSize()) {
-        Row { Text("SA REX v0.8", Modifier.weight(1f).padding(12.dp))
+        Row { Text("v0.21", Modifier.weight(1f).padding(12.dp))
+            TextButton({ c.startActivity(Intent(c, ShizukuActivity::class.java).putExtra("folder", panes[active].dir.path)) }) { Text("Root/Shizuku") }
             TextButton({ c.startActivity(Intent(c, TerminalActivity::class.java)) }) { Text("Terminal") }
             TextButton({ c.startActivity(Intent(c, MainActivity::class.java)) }) { Text("Tools") } }
         Text(panes[active].title.let { if (it.length > 48) "…" + it.takeLast(47) else it }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
@@ -175,6 +214,41 @@ private fun Explorer(refresh: Int) {
             OutlinedTextField(query, { query = it }, Modifier.weight(1f), label = { Text("এই ফোল্ডারে খুঁজুন") }, singleLine = true)
             TextButton({ hidden = !hidden }) { Text(if (hidden) "Hidden ✓" else "Hidden") }
         }
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            fun batch(op: String) = work {
+                val there = panes[1 - active]
+                val here = panes[active]
+                val target = if (op == "zip") here.dir.takeIf { here.zip == null } else there.dir.takeIf { there.zip == null }
+                batchFiles(op, selected.map { File(it) }, target)
+                selected.clear()
+            }
+            TextButton({ selecting = !selecting; selected.clear() }) { Text(if (selecting) "বাছাই ✓ (${selected.size})" else "বাছাই") }
+            if (selecting) {
+                TextButton({ batch("copy") }) { Text("Copy →") }
+                TextButton({ batch("move") }) { Text("Move →") }
+                TextButton({ batch("zip") }) { Text("ZIP") }
+                TextButton({ if (selected.isNotEmpty()) askDelete = true }) { Text("Delete") }
+            }
+            TextButton({ sort = (sort + 1) % 3 }) { Text("Sort: " + listOf("নাম", "আকার", "ধরন")[sort]) }
+            TextButton({ showMarks = true }) { Text("★ Bookmark") }
+            TextButton({ showApps = true }) { Text("Apps") }
+            TextButton({ deep = true; hits = emptyList() }, enabled = panes[active].zip == null) { Text("গভীর সার্চ") }
+            TextButton({ tool = "plugins" }) { Text("Plugins") }
+            TextButton({ tool = "remote" }) { Text("SFTP") }
+        }
+        if (askDelete) AlertDialog(onDismissRequest = { askDelete = false },
+            title = { Text("${selected.size} টি স্থায়ীভাবে মুছবেন?") },
+            text = { Text(selected.joinToString("\n") { File(it).name }, Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton({ askDelete = false; work { batchFiles("delete", selected.map { File(it) }, null); selected.clear() } }) { Text("মুছুন") } },
+            dismissButton = { TextButton({ askDelete = false }) { Text("বাতিল") } })
+        if (showMarks) AlertDialog(onDismissRequest = { showMarks = false }, title = { Text("Bookmark") },
+            text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                marks.forEach { path -> Row {
+                    TextButton({ panes[active] = Loc(File(path)); showMarks = false }, Modifier.weight(1f)) { Text(path) }
+                    TextButton({ saveMarks(marks - path) }) { Text("✕") }
+                } }
+            } },
+            confirmButton = { TextButton({ saveMarks(marks + panes[active].dir.path) }) { Text("এই ফোল্ডার যোগ করুন") } })
         Row(Modifier.weight(1f)) {
             for (i in 0..1) {
                 val l = panes[i]
@@ -184,9 +258,18 @@ private fun Explorer(refresh: Int) {
                 LazyColumn(Modifier.weight(1f).fillMaxHeight().border(1.dp,
                     if (i == active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)) {
                     item { Text("📁 ..", Modifier.fillMaxWidth().clickable { active = i; panes[i] = l.up() }.padding(10.dp)) }
-                    items(items.filter { (hidden || !it.name.startsWith(".")) && (i != active || it.name.contains(query, true)) }) { f ->
-                        Text((if (f.folder) "📁 " else "📄 ") + f.name, fontSize = 12.sp, maxLines = 2, modifier = Modifier.fillMaxWidth()
-                            .combinedClickable(onClick = { open(i, f) }, onLongClick = { active = i; input = f.name; confirm = false; menu = i to f })
+                    val visible = items.filter { (hidden || !it.name.startsWith(".")) && (i != active || it.name.contains(query, true)) }
+                    val ordered = when (sort) {
+                        1 -> visible.sortedWith(compareBy<Item> { !it.folder }.thenByDescending { it.size })
+                        2 -> visible.sortedWith(compareBy<Item> { !it.folder }.thenBy { it.name.substringAfterLast('.', "").lowercase() })
+                        else -> visible
+                    }
+                    items(ordered) { f ->
+                        val path = File(l.dir, f.name).path
+                        Text((if (l.zip == null && path in selected) "✅ " else if (f.folder) "📁 " else "📄 ") + f.name, fontSize = 12.sp, maxLines = 2, modifier = Modifier.fillMaxWidth()
+                            .combinedClickable(onClick = {
+                                if (selecting && l.zip == null) { active = i; if (!selected.remove(path)) selected.add(path) } else open(i, f)
+                            }, onLongClick = { active = i; input = f.name; confirm = false; menu = i to f })
                             .padding(8.dp))
                     }
                 }
@@ -203,22 +286,74 @@ private fun Explorer(refresh: Int) {
         AlertDialog(onDismissRequest = { apk = null }, title = { Text(file.name) },
             text = { Text("আকার: ${file.length() / 1024} KB\nভেতরের ফাইল বদলালে _mod.apk নামে নতুন signed কপি হবে।") },
             confirmButton = { TextButton({ panes[active] = panes[active].copy(zip = file); apk = null }) { Text("VIEW / EDIT") } },
-            dismissButton = { TextButton({ c.startActivity(Intent(c, MainActivity::class.java).putExtra("apk", file.path)); apk = null }) { Text("ANALYZE") } })
+            dismissButton = { Row(Modifier.horizontalScroll(rememberScrollState())) {
+                TextButton({ runCatching { installApk(c, file) }.onFailure { message = "ব্যর্থ: ${it.message}" }; apk = null }) { Text("INSTALL") }
+                TextButton({ signApk = file; apk = null }) { Text("SIGN") }
+                TextButton({ searchApk = file; apk = null }) { Text("DEX SEARCH") }
+                TextButton({ c.startActivity(Intent(c, MainActivity::class.java).putExtra("apk", file.path)); apk = null }) { Text("ANALYZE") }
+            } })
     }
 
     if (info.isNotEmpty()) AlertDialog(onDismissRequest = { info = "" },
         text = { androidx.compose.foundation.text.selection.SelectionContainer { Text(info) } },
         confirmButton = { TextButton({ info = "" }) { Text("ঠিক আছে") } })
 
+    // result goes beside the file, or to the other pane when the DEX is inside an APK
+    fun convert(i: Int, f: Item, toJar: Boolean) {
+        chooser = null
+        work {
+            val l = panes[i]
+            val folder = if (l.zip == null) l.dir else panes[1 - i].also { require(it.zip == null) { "অন্য পাশে সাধারণ ফোল্ডার খুলুন" } }.dir
+            require(f.size <= 48L * 1024 * 1024) { "DEX ফাইলটি বড়" }
+            val bytes = if (l.zip == null) File(l.dir, f.name).readBytes()
+                else ZipFile(l.zip).use { z -> z.getInputStream(z.getEntry(l.inner + f.name)).use { s ->
+                    java.io.ByteArrayOutputStream().also { s.copyLimited(it, 48L * 1024 * 1024) }.toByteArray() } }
+            val name = File(f.name).nameWithoutExtension
+            val out = File(folder, if (toJar) "$name.jar" else "${name}_repaired.dex")
+            require(!out.exists()) { "${out.name} আগে থেকেই আছে" }
+            if (toJar) DexTools.toJar(bytes, out) else out.writeBytes(DexTools.repair(bytes))
+        }
+    }
     chooser?.let { (i, f) ->
         AlertDialog(onDismissRequest = { chooser = null }, title = { Text("Open with… ${f.name}") },
             text = { Column {
+                TextButton({ openAs(i, f, "axml") }) { Text("Manifest / Binary XML Editor") }
+                TextButton({ openAs(i, f, "arsc") }) { Text("ARSC Editor (string)") }
+                if (f.name.endsWith(".arsc", true)) {
+                    OutlinedTextField(language, { language = it }, label = { Text("ভাষার code (bn, hi, en)") }, singleLine = true)
+                    TextButton({ openAs(i, f, "translate") }) { Text("Translation mode") }
+                }
                 TextButton({ openAs(i, f, "text") }) { Text("Text Editor") }
                 TextButton({ openAs(i, f, "hex") }) { Text("Hex Editor") }
                 TextButton({ openAs(i, f, "dex") }) { Text("Dex / Smali Editor") }
+                if (f.name.endsWith(".dex", true)) {
+                    TextButton({ convert(i, f, false) }) { Text("DEX Repair (header)") }
+                    TextButton({ convert(i, f, true) }) { Text("DEX → JAR") }
+                }
             } },
             confirmButton = { TextButton({ chooser = null }) { Text("বাতিল") } })
     }
+
+    if (deep) AlertDialog(onDismissRequest = { deep = false }, title = { Text("সব subfolder-এ খুঁজুন") },
+        text = { Column {
+            OutlinedTextField(query, { query = it }, singleLine = true)
+            Row { Checkbox(inContent, { inContent = it }); Text("ফাইলের ভেতরের লেখা", Modifier.padding(top = 12.dp)) }
+            if (message.isNotEmpty()) Text(message, fontSize = 12.sp)
+            LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                items(hits) { hit ->
+                    Text(hit.path, Modifier.fillMaxWidth().clickable {
+                        panes[active] = Loc(hit.parentFile!!)
+                        query = hit.name
+                        deep = false
+                    }.padding(6.dp), fontSize = 12.sp)
+                }
+            }
+        } },
+        confirmButton = { TextButton({
+            val dir = panes[active].dir
+            work { hits = deepSearch(dir, query, inContent) }
+        }) { Text("খুঁজুন") } },
+        dismissButton = { TextButton({ deep = false }) { Text("বন্ধ") } })
 
     menu?.let { (i, f) ->
         val l = panes[i]
@@ -243,6 +378,15 @@ private fun Explorer(refresh: Int) {
                     } }) { Text(if (f.name.isEmpty()) "তৈরি করুন" else "Rename") }
                 }
                 if (f.name.isNotEmpty()) {
+                    if (l.zip == null && !f.folder && src.extension.lowercase() in listOf("zip", "apk", "jar", "apks", "xapk"))
+                        TextButton({ done { unzipAll(src, panes[1 - i].also { require(it.zip == null) { "অন্য পাশে সাধারণ ফোল্ডার খুলুন" } }.dir) } }) { Text("সব Extract →") }
+                    if (l.zip == null && !f.folder && panes[1 - i].zip != null) TextButton({ done {
+                        val other = panes[1 - i]
+                        require(src.length() <= 50L * 1024 * 1024) { "50 MB-র বেশি ফাইল যোগ করা যাবে না" }
+                        val entry = other.inner + f.name
+                        ZipFile(other.zip!!).use { require(it.getEntry(entry) == null) { "একই নামে ফাইল আছে" } }
+                        panes[1 - i] = other.copy(zip = repack(other.zip!!, entry, src.readBytes(), c.cacheDir))
+                    } }) { Text("APK/ZIP-এ যোগ করুন →") }
                     if (l.zip != null && !f.folder) TextButton({ done {
                         require(panes[1 - i].zip == null) { "অন্য পাশে সাধারণ ফোল্ডার খুলুন" }
                         val to = File(panes[1 - i].dir, File(f.name).name)

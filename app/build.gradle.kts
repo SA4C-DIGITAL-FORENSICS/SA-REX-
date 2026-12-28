@@ -10,8 +10,8 @@ android {
         applicationId = "com.sa4c.sarex"
         minSdk = 28
         targetSdk = 35
-        versionCode = 12
-        versionName = "0.8.0"
+        versionCode = 26
+        versionName = "0.21.0"
     }
     buildTypes.getByName("release") {
         isMinifyEnabled = false
@@ -20,12 +20,17 @@ android {
         signingConfig = signingConfigs.getByName("debug")
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; aidl = true }
     packaging { resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/INDEX.LIST") }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation("com.github.mwiede:jsch:0.2.21")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation(fileTree("libs") { include("*.jar") })
     implementation("com.android.tools.smali:smali:3.0.3")
     implementation("com.android.tools.smali:smali-baksmali:3.0.3")
     implementation("com.android.tools.smali:smali-dexlib2:3.0.3")

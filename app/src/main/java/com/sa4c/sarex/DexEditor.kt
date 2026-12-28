@@ -84,6 +84,7 @@ fun DexEditor(dexFile: File, onSave: (ByteArray) -> Unit, onClose: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var type by remember { mutableStateOf<String?>(null) }
     var code by remember { mutableStateOf("") }
+    var history by remember { mutableStateOf(History<String>()) }
     var status by remember { mutableStateOf("") }
 
     fun work(block: () -> Unit) = scope.launch {
@@ -107,10 +108,12 @@ fun DexEditor(dexFile: File, onSave: (ByteArray) -> Unit, onClose: () -> Unit) {
             Text(current, fontSize = 12.sp)
             Row {
                 TextButton({ type = null }) { Text("← তালিকা") }
+                TextButton({ history.undo(code)?.let { code = it } }) { Text("↶") }
+                TextButton({ history.redo(code)?.let { code = it } }) { Text("↷") }
                 TextButton({ work { rebuild(dexFile, current, code, dir); onSave(dexFile.readBytes()) } }) { Text("💾 Save") }
                 TextButton({ work { list = xref(load(dexFile), current, true); mode = "XREF"; type = null } }) { Text("XREF") }
             }
-            OutlinedTextField(code, { code = it }, Modifier.fillMaxSize(), textStyle = LocalTextStyle.current.copy(fontSize = 11.sp))
+            OutlinedTextField(code, { if (it != code) history.record(code); code = it }, Modifier.fillMaxSize(), visualTransformation = CodeColors, textStyle = LocalTextStyle.current.copy(fontSize = 11.sp))
         } else {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("$mode: খুঁজুন (${list.size})") }, singleLine = true)
             val shown = remember(list, query) { list.filter { it.contains(query, true) } }
@@ -123,11 +126,123 @@ fun DexEditor(dexFile: File, onSave: (ByteArray) -> Unit, onClose: () -> Unit) {
                             val text = smaliOf(load(dexFile).classes.first { it.type == name })
                             require(text.length <= 200_000) { "Class-টি editor-এর জন্য বড়" }
                             code = text
+                            history = History()
                             type = name
                         }
                     }.padding(8.dp), fontSize = 12.sp)
                 }
             }
         }
+    }
+}
+
+// the same escaping baksmali uses inside const-string quotes
+private fun escape(s: String) = buildString {
+    for (ch in s) when (ch) {
+        '\n' -> append("\\n")
+        '\r' -> append("\\r")
+        '\t' -> append("\\t")
+        '"', '\'', '\\' -> append('\\').append(ch)
+        in ' '..'~' -> append(ch)
+        else -> append("\\u%04x".format(ch.code))
+    }
+}
+
+/** Replaces one whole const-string value in every class of a DEX file; returns the number of places. */
+private fun replaceString(dexFile: File, old: String, new: String, dir: File): Int {
+    val original = load(dexFile)
+    val types = xref(original, old, false).map { it.substringBefore("->") }.toSet()
+    if (types.isEmpty()) return 0
+    val line = Regex("""^(\s*const-string(?:/jumbo)? [vp]\d+, )"${Regex.escape(escape(old))}"$""", RegexOption.MULTILINE)
+    var count = 0
+    val sources = original.classes.filter { it.type in types }.mapIndexed { i, def ->
+        val code = line.replace(smaliOf(def)) { count++; it.groupValues[1] + "\"" + escape(new) + "\"" }
+        File(dir, "replace$i.smali").apply { writeText(code) }.path
+    }
+    val part = File(dir, "part.dex")
+    val options = SmaliOptions()
+    options.outputDexFile = part.path
+    options.apiLevel = 28
+    require(Smali.assemble(options, sources)) { "Smali assemble ব্যর্থ" }
+    val pool = DexPool(original.opcodes)
+    original.classes.forEach { if (it.type !in types) pool.internClass(it) }
+    load(part).classes.forEach { pool.internClass(it) }
+    val out = File(dir, "replaced.dex")
+    pool.writeTo(FileDataStore(out))
+    out.copyTo(dexFile, overwrite = true)
+    sources.forEach { File(it).delete() }
+    return count
+}
+
+@Composable
+fun DexSearch(apk: File, onClose: () -> Unit) {
+    val dir = LocalContext.current.cacheDir
+    val scope = rememberCoroutineScope()
+    var source by remember { mutableStateOf(apk) }
+    var all by remember { mutableStateOf(emptyMap<String, List<String>>()) } // string -> DEX names
+    var query by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf<String?>(null) }
+    var replacement by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+
+    fun extract(name: String): File {
+        val out = File(dir, "search_$name")
+        java.util.zip.ZipFile(source).use { z -> z.getInputStream(z.getEntry(name)).use { s ->
+            out.outputStream().use { s.copyLimited(it, 48L * 1024 * 1024) } } }
+        return out
+    }
+    fun scan() {
+        val names = java.util.zip.ZipFile(source).use { z ->
+            z.entries().asSequence().map { it.name }.filter { it.matches(Regex("classes\\d*\\.dex")) }.toList()
+        }
+        val found = sortedMapOf<String, MutableList<String>>()
+        for (name in names) strings(load(extract(name))).forEach { found.getOrPut(it) { mutableListOf() }.add(name) }
+        all = found
+    }
+    fun work(block: () -> String) = scope.launch {
+        busy = true
+        status = "কাজ চলছে…"
+        status = withContext(Dispatchers.Default) { try { block() } catch (e: Throwable) { "ব্যর্থ: ${e.message ?: e}" } }
+        busy = false
+    }
+    LaunchedEffect(Unit) { work { scan(); "" } }
+    BackHandler { if (!busy) onClose() }
+
+    Column(Modifier.fillMaxSize()) {
+        TextButton(onClose, enabled = !busy) { Text("✕ বন্ধ") }
+        Text(source.name, fontSize = 12.sp)
+        if (status.isNotEmpty()) Text(status, fontSize = 12.sp)
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("সব DEX-এ string খুঁজুন") }, singleLine = true)
+        val rows = remember(all, query) { all.keys.filter { it.contains(query, true) } }
+        Text("${rows.size} টি", fontSize = 12.sp)
+        LazyColumn(Modifier.weight(1f)) {
+            items(rows) { value ->
+                Text("${value.take(200)}\n${all[value]?.joinToString()}",
+                    Modifier.fillMaxWidth().clickable(enabled = !busy) { picked = value; replacement = value }.padding(8.dp), fontSize = 12.sp)
+            }
+        }
+    }
+
+    picked?.let { old ->
+        AlertDialog(onDismissRequest = { picked = null }, title = { Text("পুরো string বদলান") },
+            text = { OutlinedTextField(replacement, { replacement = it }, Modifier.heightIn(max = 240.dp)) },
+            confirmButton = { TextButton({
+                picked = null
+                val new = replacement
+                work {
+                    var total = 0
+                    var current = source
+                    for (name in all[old].orEmpty()) {
+                        val dex = extract(name)
+                        val count = replaceString(dex, old, new, dir)
+                        if (count > 0) current = repack(current, name, dex.readBytes(), dir).also { source = it }
+                        total += count
+                    }
+                    scan()
+                    "$total জায়গায় বদলেছে: ${current.name}"
+                }
+            }, enabled = replacement != old) { Text("সব DEX-এ বদলান") } },
+            dismissButton = { TextButton({ picked = null }) { Text("বাতিল") } })
     }
 }

@@ -54,6 +54,11 @@ fun repack(source: File, name: String, data: ByteArray?, temp: File): File {
                 if (replaced != null) z.write(replaced) else zip.getInputStream(old).use { it.copyTo(z) }
                 z.closeEntry()
             }
+            if (data != null && zip.getEntry(name) == null) {
+                z.putNextEntry(ZipEntry(name))
+                z.write(data)
+                z.closeEntry()
+            }
         }
     }
     val done = File(temp, "done.zip")
